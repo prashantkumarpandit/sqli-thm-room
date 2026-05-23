@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oracle Database SQL Injection - Version Extraction Portal</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #080512;
+            --card-bg: rgba(22, 16, 41, 0.65);
+            --card-border: rgba(234, 179, 8, 0.08);
+            --text-primary: #f8fafc;
+            --text-secondary: #a7a2c4;
+            --accent-gold: #f59e0b;
+            --accent-glow: #eab308;
+            --accent-success: #10b981;
+            --accent-error: #ef4444;
+            --accent-purple: #8b5cf6;
+            --font-main: 'Outfit', sans-serif;
+            --font-code: 'Fira Code', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(139, 92, 246, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(234, 179, 8, 0.08) 0%, transparent 40%);
+            background-attachment: fixed;
+            color: var(--text-primary);
+            font-family: var(--font-main);
+            min-height: 100vh;
+            padding: 2rem 1.5rem;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Banner Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 1.5rem 2rem;
+            border-radius: 20px;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+            position: relative;
+        }
+
+        header::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 10%;
+            width: 80%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent-glow), transparent);
+        }
+
+        .brand h1 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #fef08a 0%, #eab308 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .brand p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-top: 0.2rem;
+        }
+
+        .badge {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.6rem 1.2rem;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .badge.unsolved {
+            background: rgba(139, 92, 246, 0.1);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            color: var(--accent-purple);
+        }
+
+        .badge.solved {
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(16, 185, 129, 0.4);
+            color: var(--accent-success);
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.2);
+            animation: pulse-gold 2s infinite;
+        }
+
+        @keyframes pulse-gold {
+            0% { box-shadow: 0 0 10px rgba(234, 179, 8, 0.1); }
+            50% { box-shadow: 0 0 25px rgba(234, 179, 8, 0.4); }
+            100% { box-shadow: 0 0 10px rgba(234, 179, 8, 0.1); }
+        }
+
+        /* Split Workspace Layout */
+        .workspace {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+
+        @media (min-width: 900px) {
+            .workspace {
+                grid-template-columns: 360px 1fr;
+            }
+        }
+
+        /* Sidebar components */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 20px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .card-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            padding-bottom: 0.5rem;
+            color: #fff;
+        }
+
+        .card-title span {
+            color: var(--accent-gold);
+        }
+
+        /* Categories button filters */
+        .filter-btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+
+        .filter-btn {
+            background: rgba(255, 255, 255, 0.01);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            color: var(--text-secondary);
+            padding: 0.75rem 1rem;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            display: block;
+        }
+
+        .filter-btn:hover {
+            background: rgba(234, 179, 8, 0.08);
+            border-color: rgba(234, 179, 8, 0.3);
+            color: #fff;
+            transform: translateX(4px);
+        }
+
+        .filter-btn.active {
+            background: linear-gradient(135deg, rgba(234, 179, 8, 0.1) 0%, rgba(234, 179, 8, 0.25) 100%);
+            border-color: var(--accent-gold);
+            color: #fff;
+            box-shadow: 0 0 12px rgba(234, 179, 8, 0.15);
+        }
+
+        /* Exploit submission */
+        .exploit-form {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .text-input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 0.8rem 1rem;
+            color: var(--text-primary);
+            font-family: var(--font-code);
+            font-size: 0.85rem;
+            transition: all 0.3s;
+        }
+
+        .text-input:focus {
+            outline: none;
+            border-color: var(--accent-gold);
+            box-shadow: 0 0 15px rgba(234, 179, 8, 0.2);
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, #eab308 0%, #ca8a04 100%);
+            color: #000;
+            border: none;
+            padding: 0.8rem;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(234, 179, 8, 0.2);
+            text-align: center;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(234, 179, 8, 0.4);
+        }
+
+        .btn-reset {
+            background: rgba(239, 68, 68, 0.08);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: var(--accent-error);
+            padding: 0.6rem 1rem;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-decoration: none;
+            text-align: center;
+            transition: all 0.2s;
+            display: block;
+            margin-top: 0.5rem;
+        }
+
+        .btn-reset:hover {
+            background: rgba(239, 68, 68, 0.15);
+            border-color: var(--accent-error);
+        }
+
+        /* SQL Engine console monitor */
+        .console-box {
+            background: #030207;
+            border: 1px solid #1c1435;
+            border-radius: 12px;
+            padding: 1.2rem;
+            font-family: var(--font-code);
+            font-size: 0.8rem;
+            color: #fbbf24; /* gold neon */
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.8);
+            overflow-x: auto;
+        }
+
+        .console-heading {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.4rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: block;
+        }
+
+        .console-param {
+            color: #a78bfa; /* violet */
+            word-break: break-all;
+            margin-bottom: 0.8rem;
+        }
+
+        .console-query {
+            color: #f1f5f9;
+            white-space: pre-wrap;
+            word-break: break-all;
+            background: rgba(255, 255, 255, 0.01);
+            padding: 0.6rem;
+            border-radius: 6px;
+            border-left: 3px solid var(--accent-purple);
+            margin-bottom: 0.5rem;
+        }
+
+        .console-error {
+            background: rgba(239, 68, 68, 0.08);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-left: 3px solid var(--accent-error);
+            border-radius: 8px;
+            color: #f87171;
+            padding: 0.8rem;
+            margin-top: 0.8rem;
+            white-space: pre-wrap;
+        }
+
+        /* Main output grids */
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .products-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (min-width: 600px) {
+            .products-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .product-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 1.8rem;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
+            overflow: hidden;
+        }
+
+        .product-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent-glow), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .product-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(234, 179, 8, 0.25);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+        }
+
+        .product-card:hover::before {
+            opacity: 1;
+        }
+
+        .product-card.injected-data {
+            border: 1px dashed rgba(16, 185, 129, 0.4);
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, rgba(22, 16, 41, 0.7) 100%);
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.1);
+        }
+
+        .product-icon {
+            font-size: 2.2rem;
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.2rem;
+        }
+
+        .product-name {
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-bottom: 0.6rem;
+            color: #fff;
+        }
+
+        .product-desc {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+            flex-grow: 1;
+        }
+
+        .product-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid rgba(255, 255, 255, 0.04);
+            padding-top: 1rem;
+            margin-top: auto;
+        }
+
+        .product-price {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--accent-gold);
+        }
+
+        .product-badge {
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 0.3rem 0.6rem;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+
+        .product-badge.normal {
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-secondary);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .product-badge.extracted {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--accent-success);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.1);
+            animation: pulse-extract 2s infinite;
+        }
+
+        @keyframes pulse-extract {
+            0% { opacity: 0.9; }
+            50% { opacity: 1; }
+            100% { opacity: 0.9; }
+        }
+
+        /* Success overlay celebration banner */
+        .success-overlay {
+            background: linear-gradient(135deg, rgba(234, 179, 8, 0.1) 0%, rgba(16, 185, 129, 0.08) 100%);
+            border: 2px dashed rgba(234, 179, 8, 0.4);
+            border-radius: 20px;
+            padding: 2rem;
+            text-align: center;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 8px 32px rgba(234, 179, 8, 0.15);
+            animation: slideDown 0.5s ease-out;
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .success-overlay h2 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: var(--accent-gold);
+            margin-bottom: 0.5rem;
+            text-shadow: 0 0 15px rgba(234, 179, 8, 0.3);
+        }
+
+        .success-overlay p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            max-width: 650px;
+            margin: 0 auto;
+        }
+
+        /* Explanatory Collapsible Accordion Guide */
+        .guide-details {
+            background: rgba(255, 255, 255, 0.01);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            margin-top: 2rem;
+            overflow: hidden;
+        }
+
+        .guide-summary {
+            padding: 1.2rem 1.5rem;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            user-select: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.2s;
+        }
+
+        .guide-summary:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .guide-content {
+            padding: 1.5rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.04);
+            background: rgba(0, 0, 0, 0.2);
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .guide-content h4 {
+            color: var(--text-primary);
+            margin: 1.2rem 0 0.5rem 0;
+            font-size: 0.95rem;
+        }
+
+        .guide-content h4:first-of-type {
+            margin-top: 0;
+        }
+
+        .guide-content ol, .guide-content ul {
+            padding-left: 1.2rem;
+            margin-bottom: 1rem;
+        }
+
+        .guide-content li {
+            margin-bottom: 0.5rem;
+        }
+
+        .guide-content code {
+            font-family: var(--font-code);
+            background: rgba(255, 255, 255, 0.07);
+            color: #fef08a; /* yellow-200 */
+            padding: 0.15rem 0.4rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
+
+        .guide-content pre {
+            font-family: var(--font-code);
+            background: #000;
+            padding: 0.8rem 1rem;
+            border-radius: 6px;
+            overflow-x: auto;
+            border: 1px solid rgba(255,255,255,0.05);
+            color: #e2e8f0;
+            margin: 0.5rem 0;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <!-- Header -->
+        <header>
+            <div class="brand">
+                <h1>Oracle UNION SQL Injection Lab</h1>
+                <p>System view version string extraction challenge on Oracle database</p>
+            </div>
+            
+            
+                <div class="badge unsolved">
+                    <span>❌ Unsolved</span>
+                </div>
+            
+        </header>
+
+        
+
+        <!-- Two Column Workspace Layout -->
+        <div class="workspace">
+            
+            <!-- Left Column: Controls and Monitor -->
+            <div class="sidebar">
+                
+                <!-- Category filtering panel -->
+                <div class="card">
+                    <h3 class="card-title">📁 Select Category</h3>
+                    <div class="filter-btn-group">
+                        <a href="/" class="filter-btn ">
+                            All Normal Products
+                        </a>
+                        
+                            <a href="/?category=Gifts" class="filter-btn ">
+                                Gifts
+                            </a>
+                        
+                            <a href="/?category=Lifestyle" class="filter-btn ">
+                                Lifestyle
+                            </a>
+                        
+                            <a href="/?category=Tech" class="filter-btn ">
+                                Tech
+                            </a>
+                        
+                            <a href="/?category=Corporate" class="filter-btn ">
+                                Corporate
+                            </a>
+                        
+                    </div>
+                </div>
+
+                <!-- Custom Injection Payload Submitter -->
+                <div class="card">
+                    <h3 class="card-title">⚡ Exploit Payload</h3>
+                    <form action="/" method="GET" class="exploit-form">
+                        <div class="input-wrapper">
+                            <label for="category" class="console-heading" style="margin-bottom: 0.3rem;">Oracle Category Parameter:</label>
+                            <input 
+                                type="text" 
+                                name="category" 
+                                id="category" 
+                                class="text-input" 
+                                value="Gifts&#39; UNION SELECT NULL, NULL--"
+                                placeholder="Gifts' UNION SELECT NULL, NULL FROM dual--"
+                                required
+                            >
+                        </div>
+                        <button type="submit" class="btn-submit">Inject Exploit</button>
+                    </form>
+                    <a href="/reset" class="btn-reset">Reset Environment 🔄</a>
+                </div>
+
+                <!-- Realtime SQL Engine Monitor Console -->
+                <div class="card">
+                    <h3 class="card-title">🖥️ SQL Debug Engine</h3>
+                    
+                    <span class="console-heading">Active Input State:</span>
+                    <div class="console-param">
+                        
+                            "Gifts&#39; UNION SELECT NULL, NULL--"
+                        
+                    </div>
+
+                    <span class="console-heading">Executed Oracle SQL Query:</span>
+                    <div class="console-box">
+                        <div class="console-query">SELECT name, description FROM products WHERE category = &#39;Gifts&#39; UNION SELECT NULL, NULL--&#39; AND released = 1</div>
+                    </div>
+
+                    
+                </div>
+
+            </div>
+
+            <!-- Right Column: Products Stream output -->
+            <div class="main-content">
+                
+                <!-- active categories alert status bar -->
+                <div class="card" style="padding: 1rem 1.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
+                    <div style="font-size: 0.95rem; color: var(--text-secondary)">
+                        Showing <strong style="color: white;">2</strong> active SQL rows in buffer.
+                    </div>
+                    
+                        <div style="font-size: 0.85rem; background: rgba(234, 179, 8, 0.15); padding: 0.2rem 0.6rem; border-radius: 4px; border: 1px solid rgba(234, 179, 8, 0.3); color: #fef08a;">
+                            Oracle Param: Gifts&#39; UNION SELECT NULL, NULL--
+                        </div>
+                    
+                </div>
+
+                <!-- Products rendering stream -->
+                <div class="products-grid">
+                    
+                        <!-- If the database row matches version pattern, show different border -->
+                        <div class="product-card ">
+                            <div class="product-icon">
+                                
+                                    📦
+                                
+                            </div>
+                            <h4 class="product-name">None</h4>
+                            <p class="product-desc">None</p>
+                            <div class="product-footer">
+                                <span class="product-price">
+                                     
+                                         $ Retail
+                                     
+                                 </span>
+                                 
+                                 
+                                     <span class="product-badge normal">Data Row</span>
+                                 
+                            </div>
+                        </div>
+                    
+                        <!-- If the database row matches version pattern, show different border -->
+                        <div class="product-card ">
+                            <div class="product-icon">
+                                
+                                    📦
+                                
+                            </div>
+                            <h4 class="product-name">Classic Premium Gifts</h4>
+                            <p class="product-desc">Collectibles that spark premium vintage joy.</p>
+                            <div class="product-footer">
+                                <span class="product-price">
+                                     
+                                         $ Retail
+                                     
+                                 </span>
+                                 
+                                 
+                                     <span class="product-badge normal">Data Row</span>
+                                 
+                            </div>
+                        </div>
+                    
+                </div>
+
+                <!-- Collapse Explanatory details guides -->
+                <details class="guide-details">
+                    <summary class="guide-summary">
+                        📘 Oracle UNION Exploit Walkthrough & Hints
+                        <span>▼</span>
+                    </summary>
+                    <div class="guide-content">
+                        <h4>🎯 Objective</h4>
+                        <p>Aapko product category filter par SQL Injection UNION attack execute karke, Oracle Database ka critical system version extract karke page par display karwana hai.</p>
+
+                        <h4>🧠 Exploit Constraints on Oracle Database</h4>
+                        <p>Oracle Database baaki engines (jaise MySQL/SQLite) ke comparison mein double strict rules follow karta hai:</p>
+                        <ul>
+                            <li><strong>Mandatory FROM clause:</strong> Oracle mein aap bina <code>FROM</code> table specifies kiye SELECT query nahi chala sakte. Isliye standard testing ke liye default helper table <code>DUAL</code> use karna padta hai.</li>
+                            <li><strong>Matching column counts:</strong> UNION merge karte samay select columns ki sankhya original query columns ke exact match honi chahiye.</li>
+                            <li><strong>Matching data types:</strong> UNION select columns ke dynamic data types (Text vs Numbers) original columns ke structure se directly map hone chahiye.</li>
+                        </ul>
+
+                        <h4>💡 Step-by-Step Solving Blueprint</h4>
+                        <ol>
+                            <li>
+                                <strong>Step 1: Column Count pata karna (Oracle DUAL)</strong><br>
+                                original query mein kitne columns select ho rahe hain yeh check karne ke liye <code>NULL</code> parameters bypass karein (Oracle rules ke aadhar par DUAL append zaroori hai):<br>
+                                Payload 1: <code>' UNION SELECT NULL FROM dual--</code> (Throws Error: Column mismatch)<br>
+                                Payload 2: <code>' UNION SELECT NULL, NULL FROM dual--</code> (Success! Proves there are exactly 2 columns)
+                            </li>
+                            <li>
+                                <strong>Step 2: Column types string support check karna</strong><br>
+                                Dono select columns mein text placeholder test karein:<br>
+                                Payload: <code>' UNION SELECT 'abc', 'xyz' FROM dual--</code><br>
+                                *Query bina error ke pass hoti hai, yani dono select values text parameters ko support karti hain.*
+                            </li>
+                            <li>
+                                <strong>Step 3: Extract Oracle Version String from <code>v$version</code></strong><br>
+                                Oracle system database ka version banner retrieve karne ke liye dynamic query structure banayein:<br>
+                                Payload:
+                                <pre>' UNION SELECT banner, NULL FROM v$version--</pre>
+                                Is parameter ko exploit box mein inject karein. Engine banner value ko data grid row banakar display kar dega aur dynamic solved banner popup ho jayega!
+                            </li>
+                        </ol>
+                    </div>
+                </details>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</body>
+</html>

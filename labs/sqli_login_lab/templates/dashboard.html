@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise Security Admin Portal - Dashboard</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #060810;
+            --card-bg: rgba(13, 17, 30, 0.7);
+            --card-border: rgba(255, 255, 255, 0.05);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-indigo: #6366f1;
+            --accent-success: #10b981;
+            --accent-error: #ef4444;
+            --accent-warning: #f59e0b;
+            --accent-info: #0284c7;
+            --font-main: 'Outfit', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.12) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(16, 185, 129, 0.06) 0%, transparent 40%);
+            background-attachment: fixed;
+            color: var(--text-primary);
+            font-family: var(--font-main);
+            min-height: 100vh;
+            padding: 2rem 1.5rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Top Navigation Header */
+        header {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            padding: 1.2rem 2rem;
+            border-radius: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .header-logo {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .header-brand-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .user-meta {
+            text-align: right;
+        }
+
+        .user-name {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .user-role {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-logout {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.25);
+            color: var(--accent-error);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-logout:hover {
+            background: rgba(239, 68, 68, 0.2);
+            border-color: var(--accent-error);
+        }
+
+        /* Success & Info Banners */
+        .banner {
+            border-radius: 18px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+            animation: slideDown 0.5s cubic-bezier(0.165, 0.84, 0.44, 1);
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .banner.success {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(99, 102, 241, 0.08) 100%);
+            border: 2px dashed rgba(16, 185, 129, 0.5);
+            text-align: center;
+        }
+
+        .banner.success h2 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: var(--accent-success);
+            margin-bottom: 0.5rem;
+            text-shadow: 0 0 12px rgba(16, 185, 129, 0.3);
+        }
+
+        .banner.success p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .banner.info {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.08) 0%, rgba(2, 132, 199, 0.05) 100%);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 1.2rem;
+        }
+
+        .banner-info-icon {
+            font-size: 2rem;
+            animation: pulse-info 2s infinite;
+        }
+
+        @keyframes pulse-info {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .banner-info-text h3 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--accent-warning);
+            margin-bottom: 0.2rem;
+        }
+
+        .banner-info-text p {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+
+        /* Dashboard Grid Components */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (min-width: 900px) {
+            .dashboard-grid {
+                grid-template-columns: 2fr 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 20px;
+            padding: 1.8rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+        }
+
+        .card-header-flex {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 0.8rem;
+            margin-bottom: 1.2rem;
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Server Metrics Widgets */
+        .metrics-bar {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (min-width: 600px) {
+            .metrics-bar {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        .metric-widget {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.04);
+            border-radius: 12px;
+            padding: 1.2rem;
+            text-align: center;
+        }
+
+        .metric-title {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.4rem;
+        }
+
+        .metric-value {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .metric-value.success {
+            color: var(--accent-success);
+        }
+
+        /* Logs Table */
+        .audit-table-wrapper {
+            overflow-x: auto;
+        }
+
+        .audit-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.85rem;
+        }
+
+        .audit-table th {
+            padding: 0.8rem 1rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .audit-table td {
+            padding: 1rem;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+            color: var(--text-primary);
+        }
+
+        .audit-table tr:hover {
+            background: rgba(255, 255, 255, 0.01);
+        }
+
+        .badge-status {
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+
+        .badge-status.success {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--accent-success);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .badge-status.scheduled {
+            background: rgba(2, 132, 199, 0.1);
+            color: #38bdf8;
+            border: 1px solid rgba(2, 132, 199, 0.2);
+        }
+
+        /* Active Accounts Widget */
+        .user-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .user-list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255,255,255,0.01);
+            padding: 0.8rem 1rem;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.03);
+        }
+
+        .list-user-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 0.1rem;
+        }
+
+        .list-user-name {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .list-user-id {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .online-dot {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        /* System Info Details widget */
+        .info-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            font-size: 0.85rem;
+        }
+
+        .info-list-item {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+            padding-bottom: 0.5rem;
+        }
+
+        .info-label {
+            color: var(--text-secondary);
+        }
+
+        .info-val {
+            font-weight: 600;
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <!-- Header -->
+        <header>
+            <div class="header-brand">
+                <div class="header-logo">SG</div>
+                <div class="header-brand-title">Administrative Gateway Console</div>
+            </div>
+            
+            <div class="user-menu">
+                <div class="user-meta">
+                    <div class="user-name">{{ full_name }}</div>
+                    <div class="user-role">{{ role }} ({{ username }})</div>
+                </div>
+                <a href="/logout" class="btn-logout">Logout 🔒</a>
+            </div>
+        </header>
+
+        {% if solved %}
+            <!-- Lab Solved Congratulations Banner -->
+            <div class="banner success">
+                <h2>Bypass Accomplished! Lab Solved! 🏆</h2>
+                <p>Aapne successfully **administrator** user account bypass kar liya! Database string parameter validation bypass karke, system security authorization pass ho gaya hai.</p>
+                <div style="margin-top: 1.2rem; background: rgba(0, 0, 0, 0.5); padding: 0.8rem 1.5rem; border-radius: 10px; display: inline-block; border: 1px solid rgba(16, 185, 129, 0.4); font-family: monospace; font-weight: 700; font-size: 1.1rem; color: #10b981; letter-spacing: 0.5px; box-shadow: 0 0 15px rgba(16, 185, 129, 0.15);">
+                    Flag: THM{SQLI_ADMIN_BYPASS_SUCCESS_8819}
+                </div>
+            </div>
+        {% else %}
+            <!-- Standard Staff Alert Info -->
+            <div class="banner info">
+                <span class="banner-info-icon">💡</span>
+                <div class="banner-info-text">
+                    <h3>Logged in as Junior Staff ({{ username }})</h3>
+                    <p>Aap standard database values ke saath sign-in ho chuke hain. Lekin, **lab ko solve karne ke liye aapko authentication bypass karke main 'administrator' user ke roop mein enter hona hoga.** Wapas Logout karke dynamic injection bypass test karein!</p>
+                </div>
+            </div>
+        {% endif %}
+
+        <!-- Server Metrics Row -->
+        <div class="metrics-bar">
+            <div class="metric-widget">
+                <div class="metric-title">System Status</div>
+                <div class="metric-value success">ONLINE</div>
+            </div>
+            <div class="metric-widget">
+                <div class="metric-title">CPU Utilization</div>
+                <div class="metric-value">12.4%</div>
+            </div>
+            <div class="metric-widget">
+                <div class="metric-title">RAM Usage</div>
+                <div class="metric-value">4.2 GB</div>
+            </div>
+            <div class="metric-widget">
+                <div class="metric-title">Active Gateway SSL</div>
+                <div class="metric-value success">SECURE</div>
+            </div>
+        </div>
+
+        <!-- Dashboard Layout Grid -->
+        <div class="dashboard-grid">
+            
+            <!-- Left Card (System Audit logs) -->
+            <div class="card">
+                <div class="card-header-flex">
+                    <h3 class="card-title">📜 Critical System Audit Logs</h3>
+                    <span style="font-size: 0.75rem; color: var(--text-secondary)">Real-time Stream</span>
+                </div>
+                
+                <div class="audit-table-wrapper">
+                    <table class="audit-table">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Operational Action</th>
+                                <th>Origin IP</th>
+                                <th>Execution Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in audit_logs %}
+                                <tr>
+                                    <td>{{ log.time }}</td>
+                                    <td>{{ log.action }}</td>
+                                    <td><code>{{ log.ip }}</code></td>
+                                    <td>
+                                        <span class="badge-status {% if log.status == 'Success' %}success{% else %}scheduled{% endif %}">
+                                            {{ log.status }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Right Sidebar Panel -->
+            <div class="sidebar" style="display: flex; flex-direction: column; gap: 2rem;">
+                
+                <!-- Account Profile Details -->
+                <div class="card">
+                    <div class="card-header-flex">
+                        <h3 class="card-title">👤 Session Profile</h3>
+                    </div>
+                    
+                    <div class="info-list">
+                        <div class="info-list-item">
+                            <span class="info-label">Full Name:</span>
+                            <span class="info-val">{{ full_name }}</span>
+                        </div>
+                        <div class="info-list-item">
+                            <span class="info-label">Username:</span>
+                            <span class="info-val">@{{ username }}</span>
+                        </div>
+                        <div class="info-list-item">
+                            <span class="info-label">User Email:</span>
+                            <span class="info-val" style="font-size: 0.8rem;">{{ email }}</span>
+                        </div>
+                        <div class="info-list-item">
+                            <span class="info-label">Security Role:</span>
+                            <span class="info-val" style="text-transform: capitalize; color: {% if solved %}#10b981{% else %}#f59e0b{% endif %};">
+                                {{ role }}
+                            </span>
+                        </div>
+                        <div class="info-list-item">
+                            <span class="info-label">Last Valid Login:</span>
+                            <span class="info-val" style="font-size: 0.8rem;">{{ last_login }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active Users Panel -->
+                <div class="card">
+                    <div class="card-header-flex">
+                        <h3 class="card-title">🟢 Active Directory</h3>
+                    </div>
+                    
+                    <div class="user-list">
+                        {% for usr in active_users %}
+                            <div class="user-list-item">
+                                <div class="list-user-meta">
+                                    <span class="list-user-name">{{ usr.name }}</span>
+                                    <span class="list-user-id">@{{ usr.user }}</span>
+                                </div>
+                                <span class="online-dot" style="color: {{ usr.color }}">
+                                    <span class="dot" style="background-color: {{ usr.color }}"></span>
+                                    {{ usr.status }}
+                                </span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQL Injection Lab - WHERE Clause Bypass</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #0b0c10;
+            --card-bg: rgba(255, 255, 255, 0.03);
+            --card-border: rgba(255, 255, 255, 0.07);
+            --text-primary: #f5f6fa;
+            --text-secondary: #a0a5b5;
+            --accent-glow: #7c4dff;
+            --accent-success: #10b981;
+            --accent-error: #ef4444;
+            --accent-warning: #f59e0b;
+            --font-main: 'Outfit', sans-serif;
+            --font-code: 'Fira Code', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(124, 77, 255, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(16, 185, 129, 0.08) 0%, transparent 40%);
+            background-attachment: fixed;
+            color: var(--text-primary);
+            font-family: var(--font-main);
+            min-height: 100vh;
+            padding: 2rem 1rem;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Header Style */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            padding: 1.5rem 2rem;
+            border-radius: 20px;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        .brand-section h1 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #a78bfa 0%, #7c4dff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .brand-section p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-top: 0.2rem;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.6rem 1.2rem;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .status-badge.unsolved {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            color: var(--accent-warning);
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.1);
+        }
+
+        .status-badge.solved {
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(16, 185, 129, 0.4);
+            color: var(--accent-success);
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.2);
+            animation: pulse-success 2s infinite;
+        }
+
+        @keyframes pulse-success {
+            0% { box-shadow: 0 0 10px rgba(16, 185, 129, 0.2); }
+            50% { box-shadow: 0 0 25px rgba(16, 185, 129, 0.5); }
+            100% { box-shadow: 0 0 10px rgba(16, 185, 129, 0.2); }
+        }
+
+        /* Two Column Layout */
+        .workspace {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+
+        @media (min-width: 900px) {
+            .workspace {
+                grid-template-columns: 350px 1fr;
+            }
+        }
+
+        /* Sidebar Control Center */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 0.5rem;
+        }
+
+        /* Filter buttons */
+        .filter-btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+
+        .filter-btn {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-primary);
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            display: block;
+        }
+
+        .filter-btn:hover {
+            background: rgba(124, 77, 255, 0.1);
+            border-color: rgba(124, 77, 255, 0.4);
+            transform: translateX(4px);
+        }
+
+        .filter-btn.active {
+            background: linear-gradient(135deg, rgba(124, 77, 255, 0.2) 0%, rgba(124, 77, 255, 0.4) 100%);
+            border-color: var(--accent-glow);
+            box-shadow: 0 0 10px rgba(124, 77, 255, 0.2);
+        }
+
+        /* Custom exploit input */
+        .exploit-form {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .text-input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 8px;
+            padding: 0.8rem 1rem;
+            color: var(--text-primary);
+            font-family: var(--font-code);
+            font-size: 0.85rem;
+            transition: all 0.3s;
+        }
+
+        .text-input:focus {
+            outline: none;
+            border-color: var(--accent-glow);
+            box-shadow: 0 0 12px rgba(124, 77, 255, 0.3);
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, #7c4dff 0%, #6200ea 100%);
+            color: white;
+            border: none;
+            padding: 0.8rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(124, 77, 255, 0.3);
+            text-align: center;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(124, 77, 255, 0.5);
+        }
+
+        .btn-reset {
+            background: rgba(239, 68, 68, 0.08);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: var(--accent-error);
+            padding: 0.6rem 1rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-decoration: none;
+            text-align: center;
+            transition: all 0.2s;
+            display: block;
+            margin-top: 0.5rem;
+        }
+
+        .btn-reset:hover {
+            background: rgba(239, 68, 68, 0.15);
+            border-color: var(--accent-error);
+        }
+
+        /* Database Console Component */
+        .console-box {
+            background: #050608;
+            border: 1px solid #1a1d24;
+            border-radius: 12px;
+            padding: 1.2rem;
+            font-family: var(--font-code);
+            font-size: 0.8rem;
+            color: #10b981; /* neon green */
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.8);
+            overflow-x: auto;
+        }
+
+        .console-heading {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.4rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: block;
+        }
+
+        .console-param {
+            color: #38bdf8; /* sky blue */
+            word-break: break-all;
+            margin-bottom: 0.8rem;
+        }
+
+        .console-query {
+            color: #e2e8f0;
+            white-space: pre-wrap;
+            word-break: break-all;
+            background: rgba(255, 255, 255, 0.02);
+            padding: 0.6rem;
+            border-radius: 6px;
+            border-left: 3px solid var(--accent-glow);
+            margin-bottom: 0.5rem;
+        }
+
+        .console-error {
+            background: rgba(239, 68, 68, 0.08);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-left: 3px solid var(--accent-error);
+            border-radius: 6px;
+            color: #f87171;
+            padding: 0.8rem;
+            margin-top: 0.8rem;
+            white-space: pre-wrap;
+        }
+
+        /* Products Grid */
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .products-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (min-width: 600px) {
+            .products-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (min-width: 1000px) {
+            .products-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .product-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
+            overflow: hidden;
+        }
+
+        .product-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent-glow), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .product-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(124, 77, 255, 0.25);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+        }
+
+        .product-card:hover::before {
+            opacity: 1;
+        }
+
+        .product-icon {
+            font-size: 2.2rem;
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.2rem;
+        }
+
+        .product-name {
+            font-size: 1.15rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+        }
+
+        .product-desc {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+            flex-grow: 1;
+        }
+
+        .product-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            padding-top: 1rem;
+            margin-top: auto;
+        }
+
+        .product-price {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .product-badge {
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 0.3rem 0.6rem;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+
+        .product-badge.released {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--accent-success);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .product-badge.unreleased {
+            background: rgba(239, 68, 68, 0.15);
+            color: #ff6b6b;
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.2);
+            animation: pulse-alert 1.5s infinite;
+        }
+
+        @keyframes pulse-alert {
+            0% { opacity: 0.8; }
+            50% { opacity: 1; }
+            100% { opacity: 0.8; }
+        }
+
+        /* Success Message Splash */
+        .success-overlay {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(124, 77, 255, 0.1) 100%);
+            border: 2px dashed rgba(16, 185, 129, 0.5);
+            border-radius: 16px;
+            padding: 2rem;
+            text-align: center;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 8px 32px rgba(16, 185, 129, 0.1);
+            animation: slideDown 0.5s ease-out;
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .success-overlay h2 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: var(--accent-success);
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            text-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
+        }
+
+        .success-overlay p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* empty state */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            background: var(--card-bg);
+            border: 1px dashed var(--card-border);
+            border-radius: 16px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state h3 {
+            font-size: 1.2rem;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        /* Explanatory Collapsible Accordion */
+        .guide-details {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            margin-top: 2rem;
+            overflow: hidden;
+        }
+
+        .guide-summary {
+            padding: 1.2rem 1.5rem;
+            font-weight: 600;
+            font-size: 1.05rem;
+            cursor: pointer;
+            user-select: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.2s;
+        }
+
+        .guide-summary:hover {
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .guide-content {
+            padding: 1.5rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            background: rgba(0, 0, 0, 0.15);
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .guide-content h4 {
+            color: var(--text-primary);
+            margin: 1.2rem 0 0.5rem 0;
+            font-size: 0.95rem;
+        }
+
+        .guide-content h4:first-of-type {
+            margin-top: 0;
+        }
+
+        .guide-content ol, .guide-content ul {
+            padding-left: 1.2rem;
+            margin-bottom: 1rem;
+        }
+
+        .guide-content li {
+            margin-bottom: 0.4rem;
+        }
+
+        .guide-content code {
+            font-family: var(--font-code);
+            background: rgba(255, 255, 255, 0.07);
+            color: #fca5a5;
+            padding: 0.15rem 0.4rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
+
+        .guide-content pre {
+            font-family: var(--font-code);
+            background: #000;
+            padding: 0.8rem 1rem;
+            border-radius: 6px;
+            overflow-x: auto;
+            border: 1px solid rgba(255,255,255,0.05);
+            color: #e2e8f0;
+            margin: 0.5rem 0;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <!-- Header -->
+        <header>
+            <div class="brand-section">
+                <h1>SQL Injection Vulnerability Portal</h1>
+                <p>Retrieval of hidden / unreleased data in SQL WHERE Clause</p>
+            </div>
+            
+            {% if solved %}
+                <div class="status-badge solved">
+                    <span>🎉 Lab Solved</span>
+                </div>
+            {% else %}
+                <div class="status-badge unsolved">
+                    <span>❌ Unsolved</span>
+                </div>
+            {% endif %}
+        </header>
+
+        {% if solved %}
+            <!-- Lab Solved Banner -->
+            <div class="success-overlay">
+                <h2>Congratulations! You solved the lab! 🏆</h2>
+                <p>Aapne SQL Injection vulnerability ka use karke product category filter ko bypass kar liya aur database se unreleased products (jo public ke liye hidden the) ko successfully extract kar liya! Niche grid mein red badges wale products aapki safety bypass ki proof hain.</p>
+            </div>
+        {% endif %}
+
+        <!-- Two Column Workspace -->
+        <div class="workspace">
+            
+            <!-- Left Sidebar (Inputs & Console) -->
+            <div class="sidebar">
+                
+                <!-- Category Select Panel -->
+                <div class="card">
+                    <h3 class="card-title">📁 Choose Category</h3>
+                    <div class="filter-btn-group">
+                        <a href="/" class="filter-btn {% if not selected_category %}active{% endif %}">
+                            All Released Products
+                        </a>
+                        {% for cat in categories %}
+                            <a href="/?category={{ cat }}" class="filter-btn {% if selected_category == cat %}active{% endif %}">
+                                {{ cat }}
+                            </a>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Custom Payload Injection Box -->
+                <div class="card">
+                    <h3 class="card-title">⚡ Exploit Payload</h3>
+                    <form action="/" method="GET" class="exploit-form">
+                        <div class="input-wrapper">
+                            <label for="category" class="console-heading" style="margin-bottom: 0.3rem;">Category Input Parameter:</label>
+                            <input 
+                                type="text" 
+                                name="category" 
+                                id="category" 
+                                class="text-input" 
+                                value="{{ selected_category }}"
+                                placeholder="Gifts' OR 1=1--"
+                                required
+                            >
+                        </div>
+                        <button type="submit" class="btn-submit">Inject Payload</button>
+                    </form>
+                    <a href="/reset" class="btn-reset">Reset Database 🔄</a>
+                </div>
+
+                <!-- Live SQL Console -->
+                <div class="card">
+                    <h3 class="card-title">🖥️ SQL Console</h3>
+                    
+                    <span class="console-heading">Active Parameter Value:</span>
+                    <div class="console-param">
+                        {% if selected_category %}
+                            "{{ selected_category }}"
+                        {% else %}
+                            NULL (Fetching Default Feed)
+                        {% endif %}
+                    </div>
+
+                    <span class="console-heading">Executed SQLite Query:</span>
+                    <div class="console-box">
+                        <div class="console-query">{{ query }}</div>
+                    </div>
+
+                    {% if error %}
+                        <div class="console-error">
+                            <strong>⚠️ Database SQLite Error:</strong><br>
+                            {{ error }}
+                        </div>
+                    {% endif %}
+                </div>
+
+            </div>
+
+            <!-- Right Column (Products Feed) -->
+            <div class="main-content">
+                
+                <div class="card" style="padding: 1rem 1.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
+                    <div style="font-size: 0.95rem; color: var(--text-secondary)">
+                        Showing <strong style="color: white;">{{ products|length }}</strong> product(s) in active filter.
+                    </div>
+                    {% if selected_category %}
+                        <div style="font-size: 0.85rem; background: rgba(124, 77, 255, 0.15); padding: 0.2rem 0.6rem; border-radius: 4px; border: 1px solid rgba(124, 77, 255, 0.3); color: #c084fc;">
+                            Filter: {{ selected_category }}
+                        </div>
+                    {% endif %}
+                </div>
+
+                {% if products %}
+                    <div class="products-grid">
+                        {% for product in products %}
+                            <div class="product-card">
+                                <div class="product-icon">
+                                    {{ product.icon }}
+                                </div>
+                                <h4 class="product-name">{{ product.name }}</h4>
+                                <p class="product-desc">{{ product.description }}</p>
+                                <div class="product-footer">
+                                    <span class="product-price">{{ product.price }}</span>
+                                    {% if product.released == 1 %}
+                                        <span class="product-badge released">Released</span>
+                                    {% else %}
+                                        <span class="product-badge unreleased">Unreleased 🔓</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <h3>No Products Found</h3>
+                        <p>Database query ne koi record return nahi kiya. Check karein aapki SQL queries sahi character match kar rahi hain ya database error aa raha hai.</p>
+                    </div>
+                {% endif %}
+
+                <!-- Interactive Guide Section -->
+                <details class="guide-details">
+                    <summary class="guide-summary">
+                        📘 SQL Injection Lab Cheat Sheet & Explanation
+                        <span>▼</span>
+                    </summary>
+                    <div class="guide-content">
+                        <h4>🎯 Objective</h4>
+                        <p>Aapko aisi request/SQL payload bhejni hai jisse application database ke saare products (unreleased wale bhi) ko load karke screen par dikha de.</p>
+                        
+                        <h4>🔍 Vulnerability Analysis</h4>
+                        <p>Backend code mein category filter ki direct string formatting ki gayi hai:</p>
+                        <pre>query_executed = f"SELECT * FROM products WHERE category = '{category}' AND released = 1"</pre>
+                        <p>Yahan user input <code>{category}</code> direct query ka part ban jata hai bina parameterize hue.</p>
+
+                        <h4>💡 Solving Steps (Cheat Sheet)</h4>
+                        <ol>
+                            <li>
+                                <strong>Step 1: Test with single quote (<code>'</code>)</strong><br>
+                                Agar aap manual console mein single quote <code>'</code> daalke run karte hain, toh database syntax error deta hai:<br>
+                                <code>unclosed string literal...</code><br>
+                                Isse confirm hota hai ki system SQL injection se vulnerable hai.
+                            </li>
+                            <li>
+                                <strong>Step 2: Construct the bypass payload</strong><br>
+                                Hum query ko logic logic bypass karenge. Hum daalenge:<br>
+                                <code>Gifts' OR 1=1--</code>
+                            </li>
+                            <li>
+                                <strong>Step 3: Analyze the Injected Query</strong><br>
+                                Backend jab is payload ko merge karega toh query aisi dikhegi:<br>
+                                <pre>SELECT * FROM products WHERE category = 'Gifts' OR 1=1--' AND released = 1</pre>
+                                <ul>
+                                    <li><code>category = 'Gifts'</code> evaluation normal chalega.</li>
+                                    <li><code>OR 1=1</code> ek boolean true statement hai jo database engine ko bolta hai ki poore WHERE condition ko TRUE kar do.</li>
+                                    <li><code>--</code> SQLite mein **Comment Indicator** hota hai. Yeh query ke baaki bache part (<code>' AND released = 1</code>) ko ignore kar deta hai!</li>
+                                </ul>
+                            </li>
+                            <li>
+                                <strong>Step 4: Fetch Hidden Data</strong><br>
+                                Ab SQLite poore database se products fetch karega bina <code>released = 1</code> filter ke. Sabhi hidden/unreleased products pull hokar visual grid mein aa jayenge aur aapka Lab clear ho jayega!
+                            </li>
+                        </ol>
+                    </div>
+                </details>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</body>
+</html>

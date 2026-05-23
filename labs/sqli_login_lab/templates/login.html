@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise Security Admin Portal - Login</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #080a11;
+            --card-bg: rgba(13, 17, 30, 0.7);
+            --card-border: rgba(255, 255, 255, 0.05);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-indigo: #6366f1;
+            --accent-glow: #4f46e5;
+            --accent-success: #10b981;
+            --accent-error: #ef4444;
+            --accent-warning: #f59e0b;
+            --font-main: 'Outfit', sans-serif;
+            --font-code: 'Fira Code', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 10% 10%, rgba(99, 102, 241, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 90% 90%, rgba(16, 185, 129, 0.08) 0%, transparent 40%);
+            background-attachment: fixed;
+            color: var(--text-primary);
+            font-family: var(--font-main);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1.5rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        /* Portal Banner */
+        .portal-header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .portal-header h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #a5b4fc 0%, #6366f1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.4rem;
+        }
+
+        .portal-header p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        /* Split-screen Layout */
+        .workspace {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2.5rem;
+            align-items: start;
+        }
+
+        @media (min-width: 900px) {
+            .workspace {
+                grid-template-columns: 1.1fr 1fr;
+            }
+        }
+
+        /* Login Card */
+        .login-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+            position: relative;
+        }
+
+        .login-card::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 24px;
+            padding: 1px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.3), transparent 60%);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .lock-icon {
+            width: 48px;
+            height: 48px;
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.25);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: var(--accent-indigo);
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.1);
+        }
+
+        .card-header h2 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .card-header p {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* Auth Form */
+        .form-group {
+            margin-bottom: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .form-label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-input {
+            width: 100%;
+            background: rgba(4, 6, 12, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 0.9rem 1.1rem;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            transition: all 0.3s;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent-indigo);
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.25);
+            background: rgba(4, 6, 12, 0.8);
+        }
+
+        .error-alert {
+            background: rgba(239, 68, 68, 0.08);
+            border: 1px solid rgba(239, 68, 68, 0.25);
+            border-radius: 10px;
+            padding: 1rem 1.2rem;
+            color: #fca5a5;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: start;
+            gap: 0.6rem;
+        }
+
+        .btn-login {
+            width: 100%;
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            color: #fff;
+            border: none;
+            padding: 1rem;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.35);
+            margin-top: 0.5rem;
+        }
+
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5);
+            background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+        }
+
+        /* SQL Monitor Console (Right Sidebar) */
+        .console-card {
+            background: #020306;
+            border: 1px solid #1e293b;
+            border-radius: 20px;
+            padding: 1.8rem;
+            box-shadow: inset 0 2px 20px rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+            height: 100%;
+        }
+
+        .console-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 0.8rem;
+        }
+
+        .console-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #38bdf8; /* cyan */
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .console-tag {
+            font-size: 0.7rem;
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--accent-success);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        .console-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: block;
+            margin-bottom: 0.4rem;
+        }
+
+        .code-box {
+            background: #060810;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 10px;
+            padding: 1rem;
+            font-family: var(--font-code);
+            font-size: 0.8rem;
+            color: #e2e8f0;
+            overflow-x: auto;
+            max-height: 250px;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .sql-query {
+            border-left: 3px solid var(--accent-indigo);
+            color: #e2e8f0;
+        }
+
+        .sql-log {
+            border-left: 3px solid var(--accent-success);
+            color: #34d399; /* emerald light */
+            line-height: 1.5;
+        }
+
+        .btn-reset {
+            background: rgba(239, 68, 68, 0.08);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: var(--accent-error);
+            padding: 0.6rem 1rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-decoration: none;
+            text-align: center;
+            transition: all 0.2s;
+            display: block;
+            width: 100%;
+            margin-top: 0.5rem;
+        }
+
+        .btn-reset:hover {
+            background: rgba(239, 68, 68, 0.15);
+            border-color: var(--accent-error);
+        }
+
+        /* Explanatory Collapsible Accordion */
+        .guide-details {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            margin-top: 2.5rem;
+            overflow: hidden;
+            width: 100%;
+        }
+
+        .guide-summary {
+            padding: 1.2rem 1.5rem;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            user-select: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.2s;
+        }
+
+        .guide-summary:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .guide-content {
+            padding: 1.5rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            background: rgba(0, 0, 0, 0.15);
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .guide-content h4 {
+            color: var(--text-primary);
+            margin: 1.2rem 0 0.5rem 0;
+            font-size: 0.95rem;
+        }
+
+        .guide-content h4:first-of-type {
+            margin-top: 0;
+        }
+
+        .guide-content ol {
+            padding-left: 1.2rem;
+            margin-bottom: 1rem;
+        }
+
+        .guide-content li {
+            margin-bottom: 0.5rem;
+        }
+
+        .guide-content code {
+            font-family: var(--font-code);
+            background: rgba(255, 255, 255, 0.07);
+            color: #818cf8;
+            padding: 0.15rem 0.4rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
+
+        .guide-content pre {
+            font-family: var(--font-code);
+            background: #000;
+            padding: 0.8rem 1rem;
+            border-radius: 6px;
+            overflow-x: auto;
+            border: 1px solid rgba(255,255,255,0.05);
+            color: #e2e8f0;
+            margin: 0.5rem 0;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <!-- Portal Banner -->
+        <div class="portal-header">
+            <h1>Administrative Security Gateway</h1>
+            <p>Authentication Bypass Lab - Access Portal Bypass Vulnerability</p>
+        </div>
+
+        <!-- Split-screen Workspace -->
+        <div class="workspace">
+            
+            <!-- Left Panel (Login Form) -->
+            <div class="login-card">
+                <div class="card-header">
+                    <div class="lock-icon">🔒</div>
+                    <div>
+                        <h2>Staff Login Gateway</h2>
+                        <p>Credentials required for system console access</p>
+                    </div>
+                </div>
+
+                {% if error %}
+                    <div class="error-alert">
+                        <span>⚠️</span>
+                        <div>{{ error }}</div>
+                    </div>
+                {% endif %}
+
+                <form action="/login" method="POST">
+                    <div class="form-group">
+                        <label for="username" class="form-label">Username</label>
+                        <input 
+                            type="text" 
+                            name="username" 
+                            id="username" 
+                            class="form-input" 
+                            placeholder="staff_member"
+                            required
+                            autocomplete="off"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password" class="form-label">Password</label>
+                        <input 
+                            type="password" 
+                            name="password" 
+                            id="password" 
+                            class="form-input" 
+                            placeholder="••••••••"
+                            required
+                        >
+                    </div>
+
+                    <button type="submit" class="btn-login">Sign In to Dashboard</button>
+                </form>
+
+                <a href="/reset" class="btn-reset">Reset Lab & Clear Cookies 🔄</a>
+            </div>
+
+            <!-- Right Panel (SQL Developer Console) -->
+            <div class="console-card">
+                <div class="console-header">
+                    <div class="console-title">🖥️ SQL Debug Console</div>
+                    <span class="console-tag">Active Monitor</span>
+                </div>
+
+                <div>
+                    <span class="console-label">Dynamic SQL Query Generated:</span>
+                    <div class="code-box sql-query">
+                        {% if query %}
+                            {{ query }}
+                        {% else %}
+                            -- Pending Form Submit. Waiting for authentication request...
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div>
+                    <span class="console-label">Database Connection Logs:</span>
+                    <div class="code-box sql-log">
+                        {{ db_logs | safe }}
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Explanatory Collapsible Accordion -->
+        <details class="guide-details">
+            <summary class="guide-summary">
+                📘 SQLi Login Bypass Exploit Cheat Sheet
+                <span>▼</span>
+            </summary>
+            <div class="guide-content">
+                <h4>🎯 Objective</h4>
+                <p>Aapko bina administrator ka asli password jaane, SQL Injection vulnerability ka use karke <code>administrator</code> user banke web dashboard par log-in karna hai.</p>
+                
+                <h4>🔍 Vulnerability Analysis</h4>
+                <p>Backend authentication system user inputs ko direct format string se run karta hai:</p>
+                <pre>query_executed = f"SELECT * FROM users WHERE username = '{username}' AND password = '{password}'"</pre>
+                <p>Is security gap ke chalte hum SQL parameter parser ke boundaries ko redefine kar sakte hain.</p>
+
+                <h4>💡 Exploitation Workflow</h4>
+                <ol>
+                    <li>
+                        <strong>Step 1: Test standard account credentials</strong><br>
+                        Pehle ek legitimate staff member se log in karke check karein:<br>
+                        Username: <code>staff_member</code> | Password: <code>staff123</code><br>
+                        *Aap dashboard par successfully login ho jayenge par access "Staff level" rahega aur lab clear nahi hoga.* Logout button dabakar wapas login page par aayein.
+                    </li>
+                    <li>
+                        <strong>Step 2: Inject admin payload</strong><br>
+                        Username input field mein type karein:<br>
+                        <code>administrator'--</code><br>
+                        Aur Password field mein kuch bhi random text ya bilkul blank chhod dein.
+                    </li>
+                    <li>
+                        <strong>Step 3: Execution Logic Trace</strong><br>
+                        Database ke paas jab yeh input jayega, toh string formatting se yeh dynamic query banegi:<br>
+                        <pre>SELECT * FROM users WHERE username = 'administrator'--' AND password = 'xxx'</pre>
+                        <ul>
+                            <li><code>username = 'administrator'</code> evaluate hoga aur administrator account row mil jayegi.</li>
+                            <li><code>'--</code> single quote database string boundaries ko close karta hai aur uske bad lagaya hua double dash (<code>--</code>) strict password authentication bypass (<code>AND password = ...</code>) ko SQLite comment bana kar completely ignore kar deta hai!</li>
+                        </ul>
+                    </li>
+                    <li>
+                        <strong>Step 4: Administrator Session Activation</strong><br>
+                        Query bina password confirmation ke database record extract kar legi aur backend code return user object dekhkar direct session establish kar dega! Aap Admin Dashboard par redirect ho jayenge aur Lab clear ho jayega.
+                    </li>
+                </ol>
+            </div>
+        </details>
+
+    </div>
+
+</body>
+</html>

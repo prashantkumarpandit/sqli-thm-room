@@ -1326,6 +1326,15 @@ cursor.execute(sql_query)</pre>
                 // Audio context block safely caught
             }
         }
+
+        // Dynamic IP Host Translation
+        // Automatically redirects links to use the host/IP where this dashboard is running
+        document.addEventListener('DOMContentLoaded', () => {
+            const currentHost = window.location.hostname || 'localhost';
+            document.querySelectorAll('a[href*="192.168.0.184"]').forEach(a => {
+                a.href = a.href.replace('192.168.0.184', currentHost);
+            });
+        });
     </script>
 </body>
 </html>
