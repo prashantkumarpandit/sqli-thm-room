@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQL Injection: Pathways to Exploitation | TryHackMe Room</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #0b0e14;
+            --sidebar-bg: #0f131c;
+            --card-bg: #151b26;
+            --card-border: #222b3d;
+            --text-primary: #ffffff;
+            --text-secondary: #8c9cb3;
+            --accent-thm: #9cef00; /* TryHackMe green */
+            --accent-glow: rgba(156, 239, 0, 0.25);
+            --accent-purple: #9b51e0;
+            --accent-orange: #ff9f43;
+            --accent-danger: #ff6b6b;
+            --accent-info: #54a0ff;
+            --font-main: 'Inter', sans-serif;
+            --font-code: 'Fira Code', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-secondary);
+            font-family: var(--font-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* Top Header */
+        header {
+            background-color: var(--sidebar-bg);
+            border-bottom: 1px solid var(--card-border);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .thm-logo {
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .thm-logo span {
+            color: var(--accent-thm);
+        }
+
+        .room-tag {
+            background: rgba(155, 81, 224, 0.15);
+            border: 1px solid rgba(155, 81, 224, 0.4);
+            color: #d6a2e8;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0.2rem 0.6rem;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+
+        .user-status {
+            display: flex;
+            align-items: center;
+            gap: 1.2rem;
+        }
+
+        .xp-display {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--accent-thm);
+            background: rgba(156, 239, 0, 0.08);
+            border: 1px solid rgba(156, 239, 0, 0.3);
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+        }
+
+        /* Split Workspace Layout */
+        .workspace {
+            display: flex;
+            flex: 1;
+            height: calc(100vh - 65px);
+            overflow: hidden;
+        }
+
+        /* Left Navigation Panel */
+        .sidebar {
+            width: 320px;
+            background-color: var(--sidebar-bg);
+            border-right: 1px solid var(--card-border);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem;
+            overflow-y: auto;
+            gap: 1.5rem;
+            flex-shrink: 0;
+        }
+
+        .room-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 1.2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+
+        .room-title {
+            font-size: 1rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            line-height: 1.4;
+        }
+
+        .progress-container {
+            margin-top: 0.5rem;
+        }
+
+        .progress-bar-wrapper {
+            background: #1d2533;
+            height: 8px;
+            border-radius: 10px;
+            width: 100%;
+            overflow: hidden;
+            margin-bottom: 0.4rem;
+        }
+
+        .progress-bar-fill {
+            background: linear-gradient(90deg, #8ad400 0%, #9cef00 100%);
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s ease-out;
+            box-shadow: 0 0 10px rgba(156, 239, 0, 0.3);
+        }
+
+        .progress-text {
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            color: var(--text-secondary);
+        }
+
+        .progress-percent {
+            color: var(--accent-thm);
+        }
+
+        /* Tasks Menu list */
+        .tasks-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+
+        .task-menu-item {
+            background: rgba(255, 255, 255, 0.01);
+            border: 1px solid var(--card-border);
+            padding: 0.9rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .task-menu-item:hover {
+            background: rgba(255, 255, 255, 0.03);
+            border-color: #3b475c;
+        }
+
+        .task-menu-item.active {
+            background: rgba(156, 239, 0, 0.05);
+            border-color: var(--accent-thm);
+        }
+
+        .task-menu-item.active .task-title {
+            color: var(--text-primary);
+        }
+
+        .task-meta {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--accent-purple);
+        }
+
+        .task-menu-item.active .task-meta {
+            color: var(--accent-thm);
+        }
+
+        .task-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .task-status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #3b475c;
+        }
+
+        .task-menu-item.completed .task-status-dot {
+            background: var(--accent-thm);
+            box-shadow: 0 0 8px var(--accent-thm);
+        }
+
+        /* Right Content Panel */
+        .main-panel {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            background-color: var(--bg-color);
+        }
+
+        .task-panel-content {
+            display: none;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .task-panel-content.active {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Banner styling */
+        .task-header-banner {
+            background: linear-gradient(135deg, #151b26 0%, #0f131c 100%);
+            border: 1px solid var(--card-border);
+            border-left: 4px solid var(--accent-purple);
+            padding: 1.5rem;
+            border-radius: 12px;
+        }
+
+        .task-header-banner h2 {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin-bottom: 0.4rem;
+        }
+
+        .task-header-banner .subtitle {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* VM controller card */
+        .vm-card {
+            background: linear-gradient(135deg, rgba(21, 27, 38, 0.9) 0%, rgba(15, 19, 28, 0.9) 100%);
+            border: 1px dashed rgba(156, 239, 0, 0.4);
+            border-radius: 12px;
+            padding: 1.2rem 1.8rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 15px rgba(156, 239, 0, 0.05);
+            flex-wrap: wrap;
+            gap: 1.2rem;
+        }
+
+        .vm-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .vm-pulse-indicator {
+            width: 12px;
+            height: 12px;
+            background-color: var(--accent-thm);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--accent-thm);
+            animation: pulse-vm 2s infinite;
+        }
+
+        @keyframes pulse-vm {
+            0% { transform: scale(0.9); box-shadow: 0 0 6px rgba(156, 239, 0, 0.4); }
+            50% { transform: scale(1.1); box-shadow: 0 0 16px rgba(156, 239, 0, 0.8); }
+            100% { transform: scale(0.9); box-shadow: 0 0 6px rgba(156, 239, 0, 0.4); }
+        }
+
+        .vm-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            font-weight: 700;
+            color: var(--accent-thm);
+            letter-spacing: 0.5px;
+        }
+
+        .vm-url {
+            font-family: var(--font-code);
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-top: 0.1rem;
+        }
+
+        .btn-vm {
+            background: var(--accent-thm);
+            color: #000;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 10px rgba(156, 239, 0, 0.15);
+        }
+
+        .btn-vm:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(156, 239, 0, 0.35);
+        }
+
+        /* Material Content cards */
+        .content-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 1.8rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .content-card-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 1.2rem;
+            border-bottom: 1px solid var(--card-border);
+            padding-bottom: 0.6rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .content-card p {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            margin-bottom: 1.2rem;
+            color: #b1c0d6;
+        }
+
+        .content-card ul, .content-card ol {
+            padding-left: 1.5rem;
+            margin-bottom: 1.2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+            font-size: 0.95rem;
+            color: #b1c0d6;
+        }
+
+        .content-card code {
+            font-family: var(--font-code);
+            background: #0d121b;
+            color: #ffb86c;
+            padding: 0.15rem 0.4rem;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            border: 1px solid rgba(255,255,255,0.03);
+        }
+
+        .content-card pre {
+            font-family: var(--font-code);
+            background: #0d121b;
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 1rem;
+            overflow-x: auto;
+            color: #f8f8f2;
+            font-size: 0.85rem;
+            margin: 1rem 0;
+            line-height: 1.5;
+        }
+
+        /* Questions Section */
+        .questions-header {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .question-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 1.2rem;
+            margin-bottom: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            transition: all 0.3s;
+        }
+
+        .question-card.shake {
+            animation: shake 0.4s;
+            border-color: var(--accent-danger);
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+
+        .question-card.correct {
+            border-color: rgba(156, 239, 0, 0.4);
+            background: rgba(156, 239, 0, 0.02);
+        }
+
+        .question-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            line-height: 1.5;
+        }
+
+        .question-input-row {
+            display: flex;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+        }
+
+        .question-input {
+            flex: 1;
+            min-width: 250px;
+            background: #0d121b;
+            border: 1px solid var(--card-border);
+            border-radius: 6px;
+            padding: 0.6rem 0.9rem;
+            color: var(--text-primary);
+            font-family: var(--font-code);
+            font-size: 0.85rem;
+            transition: border-color 0.2s;
+        }
+
+        .question-input:focus {
+            outline: none;
+            border-color: var(--accent-purple);
+        }
+
+        .question-input[readonly] {
+            background: rgba(156, 239, 0, 0.04);
+            border-color: var(--accent-thm);
+            color: var(--accent-thm);
+            font-weight: 600;
+            cursor: not-allowed;
+        }
+
+        .btn-submit-answer {
+            background: #2b384e;
+            color: var(--text-primary);
+            border: 1px solid var(--card-border);
+            padding: 0.6rem 1.2rem;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-submit-answer:hover {
+            background: #3b4c68;
+            border-color: #4a5d7c;
+        }
+
+        .question-card.correct .btn-submit-answer {
+            background: rgba(156, 239, 0, 0.15);
+            color: var(--accent-thm);
+            border-color: var(--accent-thm);
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        /* Hints details collapsible */
+        .hint-details {
+            margin-top: 0.2rem;
+        }
+
+        .hint-summary {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--accent-orange);
+            cursor: pointer;
+            user-select: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            text-transform: uppercase;
+        }
+
+        .hint-text {
+            margin-top: 0.4rem;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            background: rgba(255, 159, 67, 0.04);
+            border-left: 2px solid var(--accent-orange);
+            padding: 0.4rem 0.8rem;
+            border-radius: 0 4px 4px 0;
+            line-height: 1.4;
+        }
+
+        /* Celebration Modal */
+        .celebrate-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(11, 14, 20, 0.85);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+
+        .celebrate-card {
+            background: #111723;
+            border: 2px solid var(--accent-thm);
+            border-radius: 20px;
+            max-width: 600px;
+            width: 100%;
+            padding: 2.5rem;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(156, 239, 0, 0.2);
+            animation: popUp 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+        }
+
+        @keyframes popUp {
+            from { transform: scale(0.85); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .celebrate-title {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #fff;
+            margin-bottom: 0.5rem;
+            text-shadow: 0 0 15px rgba(156,239,0,0.3);
+        }
+
+        .celebrate-desc {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            margin-bottom: 1.8rem;
+            line-height: 1.6;
+        }
+
+        /* Certificate generator mockup */
+        .certificate-wrapper {
+            background: linear-gradient(135deg, #1d263b 0%, #111723 100%);
+            border: 2px solid #ca8a04; /* gold-ish */
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            position: relative;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+        }
+
+        .certificate-wrapper::after {
+            content: '🏆';
+            font-size: 2.5rem;
+            position: absolute;
+            top: -15px;
+            right: -10px;
+            transform: rotate(15deg);
+        }
+
+        .cert-header {
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: var(--accent-orange);
+            text-transform: uppercase;
+        }
+
+        .cert-name {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #ffffff;
+            margin: 0.6rem 0;
+            background: linear-gradient(135deg, #ffd700 0%, #ff9f43 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .cert-body {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            line-height: 1.4;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .btn-modal-close {
+            background: linear-gradient(135deg, #9cef00 0%, #8ad400 100%);
+            color: #000;
+            border: none;
+            padding: 0.75rem 2rem;
+            border-radius: 8px;
+            font-weight: 800;
+            font-size: 0.9rem;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(156,239,0,0.25);
+            transition: all 0.2s;
+        }
+
+        .btn-modal-close:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(156,239,0,0.45);
+        }
+
+        /* Utilities */
+        .badge-thm {
+            background: rgba(156, 239, 0, 0.15);
+            color: var(--accent-thm);
+            border: 1px solid var(--accent-thm);
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0.1rem 0.5rem;
+            border-radius: 4px;
+        }
+
+        .tag-info {
+            background: rgba(84, 160, 255, 0.15);
+            color: var(--accent-info);
+            border: 1px solid var(--accent-info);
+        }
+        
+        .tag-danger {
+            background: rgba(255, 107, 107, 0.15);
+            color: var(--accent-danger);
+            border: 1px solid var(--accent-danger);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header navigation bar -->
+    <header>
+        <div class="header-left">
+            <div class="thm-logo">TryHackMe <span>//</span> Academy</div>
+            <div class="room-tag">SQL Injection Room</div>
+        </div>
+        <div class="user-status">
+            <div class="xp-display" id="user-xp">100 XP</div>
+            <div style="font-size: 0.85rem; color: #fff; font-weight: 600;">@security_student</div>
+        </div>
+    </header>
+
+    <!-- Split workspace grid -->
+    <div class="workspace">
+        
+        <!-- Left Panel: Sidebar menu progress -->
+        <div class="sidebar">
+            
+            <div class="room-card">
+                <span class="task-meta" style="color: var(--accent-orange); font-size: 0.65rem;">Active Learning Room</span>
+                <div class="room-title">SQL Injection: Pathways to Exploitation</div>
+                <div class="progress-container">
+                    <div class="progress-bar-wrapper">
+                        <div class="progress-bar-fill" id="room-progress-fill" style="width: 0%;"></div>
+                    </div>
+                    <div class="progress-text">
+                        <span>Room Progression</span>
+                        <span class="progress-percent" id="room-progress-percent">0%</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tasks list buttons -->
+            <div class="tasks-menu">
+                
+                <button class="task-menu-item active" onclick="switchTask(1)" id="menu-task-1">
+                    <span class="task-meta">Task 1</span>
+                    <span class="task-title">
+                        Introduction & Fundamentals
+                        <span class="task-status-dot"></span>
+                    </span>
+                </button>
+
+                <button class="task-menu-item" onclick="switchTask(2)" id="menu-task-2">
+                    <span class="task-meta">Task 2</span>
+                    <span class="task-title">
+                        WHERE Clause Bypass (Lab 1)
+                        <span class="task-status-dot"></span>
+                    </span>
+                </button>
+
+                <button class="task-menu-item" onclick="switchTask(3)" id="menu-task-3">
+                    <span class="task-meta">Task 3</span>
+                    <span class="task-title">
+                        Authentication Bypass (Lab 2)
+                        <span class="task-status-dot"></span>
+                    </span>
+                </button>
+
+                <button class="task-menu-item" onclick="switchTask(4)" id="menu-task-4">
+                    <span class="task-meta">Task 4</span>
+                    <span class="task-title">
+                        Advanced Oracle UNION (Lab 3)
+                        <span class="task-status-dot"></span>
+                    </span>
+                </button>
+
+                <button class="task-menu-item" onclick="switchTask(5)" id="menu-task-5">
+                    <span class="task-meta">Task 5</span>
+                    <span class="task-title">
+                        MySQL & MSSQL Version (Lab 4)
+                        <span class="task-status-dot"></span>
+                    </span>
+                </button>
+
+            </div>
+
+        </div>
+
+        <!-- Right Panel: Main Content Stream -->
+        <main class="main-panel">
+            
+            <!-- ================= TASK 1 ================= -->
+            <div class="task-panel-content active" id="task-content-1">
+                
+                <div class="task-header-banner">
+                    <h2>Task 1: Introduction to SQL Injection & Basic Fundamentals</h2>
+                    <span class="subtitle">Understand database communication, dynamic string query creation, and the core vulnerability mechanism.</span>
+                </div>
+
+                <div class="content-card">
+                    <h3 class="content-card-title">📖 SQL Injection Kya Hai?</h3>
+                    <p>
+                        **SQL Injection (SQLi)** ek aisi vulnerability hai jismein attacker application ke input parameters (jaise forms, URL parameters) mein malicious SQL statements inject karta hai. Ye tab hota hai jab application user input ko backend SQL query ke saath direct concatenates (string format) karke database engine par run kar deta hai bina standard validation ya parameterization ke.
+                    </p>
+                    <p>
+                        Jab database engine attacker ki input string ko execute karta hai, toh attacker database structure ko manipulate kar sakta hai, sensitive data read kar sakta hai (jaise user credentials, pricing parameters), aur administrative accounts bypass kar sakta hai.
+                    </p>
+                    
+                    <h3 class="content-card-title">🔬 Raw Query Generation Mechanism</h3>
+                    <p>
+                        Niche ek typical vulnerable Python code block diya gaya hai jo input search parameter ko dynamic concatenation syntax mein query karta hai:
+                    </p>
+                    <pre># Python string template format vulnerability (Concatenation)
+category_param = request.args.get('category')
+sql_query = "SELECT * FROM products WHERE category = '" + category_param + "' AND released = 1"
+cursor.execute(sql_query)</pre>
+                    <p>
+                        Yahan database standard user inputs ki umeed karta hai (jaise <code>Gifts</code>). Par, agar attacker standard string ko close karne ke liye single quote (<code>'</code>) input karta hai, toh SQL parsing behavior manipulate ho jata hai:
+                    </p>
+                    <ul>
+                        <li><strong>Standard Input:</strong> <code>Gifts</code> &rarr; <code>SELECT * FROM products WHERE category = 'Gifts' AND released = 1</code></li>
+                        <li><strong>Malicious Input:</strong> <code>Gifts' OR 1=1--</code> &rarr; <code>SELECT * FROM products WHERE category = 'Gifts' OR 1=1--' AND released = 1</code></li>
+                    </ul>
+                    <p>
+                        Is injected statement mein <code>OR 1=1</code> ek absolute TRUE value return karega, aur double dashes (<code>--</code>) query ke baaki validation parts (<code>AND released = 1</code>) ko database rules ke mutabik comment out kar denge!
+                    </p>
+                </div>
+
+                <!-- Task 1 Questions -->
+                <div>
+                    <h3 class="questions-header">❓ Answer the questions below</h3>
+                    
+                    <div class="question-card" id="q-1-1">
+                        <span class="question-title">1. SQL injection vulnerability tab aati hai jab application data validation ke bina user inputs ko SQL query se direct ___________ karta hai. (Fill in the blank in English)</span>
+                        <div class="question-input-row">
+                            <input type="text" class="question-input" placeholder="Type answer here..." id="input-1-1">
+                            <button class="btn-submit-answer" onclick="checkAnswer('1-1', 'concatenation')">Submit</button>
+                        </div>
+                    </div>
+
+                    <div class="question-card" id="q-1-2">
+                        <span class="question-title">2. Attacker security parameter checks (jaise password checks, released products check) ko completely ignore karne ke liye SQL query syntax mein kis component ka use karke rest queries ko comment out karta hai? (Enter the English technical term)</span>
+                        <div class="question-input-row">
+                            <input type="text" class="question-input" placeholder="Type answer here..." id="input-1-2">
+                            <button class="btn-submit-answer" onclick="checkAnswer('1-2', 'comment')">Submit</button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ================= TASK 2 ================= -->
+            <div class="task-panel-content" id="task-content-2">
+                
+                <div class="task-header-banner" style="border-left-color: var(--accent-thm);">
+                    <h2>Task 2: WHERE Clause Bypass - Retrieving Hidden Data (Lab 1)</h2>
+                    <span class="subtitle">Bypass conditions inside WHERE filters to extract unreleased database records on Port 5001.</span>
+                </div>
+
+                <!-- Launch Machine Box -->
+                <div class="vm-card">
+                    <div class="vm-info">
+                        <div class="vm-pulse-indicator"></div>
+                        <div>
+                            <div class="vm-label">Target Virtual Machine IP / Host</div>
+                            <div class="vm-url">http://192.168.0.184:5001</div>
+                        </div>
+                    </div>
+                    <a href="http://192.168.0.184:5001" target="_blank" class="btn-vm">Access Target Machine 🚀</a>
+                </div>
+
+                <div class="content-card">
+                    <h3 class="content-card-title">📖 Vulnerability Concept</h3>
+                    <p>
+                        Jab aap kisi product filtering page par category select karte hain, toh application ek SQL query chalata hai jo standard products return karti hai jo publicly **released** hain (<code>released = 1</code>).
+                    </p>
+                    <pre>SELECT * FROM products WHERE category = 'Gifts' AND released = 1</pre>
+                    <p>
+                        Humen database se aise products extract karne hain jo abhi tak release nahi hue hain (<code>released = 0</code>). Isse company ke highly classified secrets aur upcoming pipelines leak ho sakti hain!
+                    </p>
+                    
+                    <h3 class="content-card-title">💡 Exploit Strategy</h3>
+                    <p>
+                        URL/Filter argument <code>category</code> vulnerable hai. Agar hum parameter parameter values ke aage <code>' OR 1=1--</code> append karte hain, toh dynamic query is tarah execute hogi:
+                    </p>
+                    <pre>SELECT * FROM products WHERE category = 'Gifts' OR 1=1--' AND released = 1</pre>
+                    <p>
+                        Yahan database compile process me:
+                        1. <code>category = 'Gifts'</code> false ho sakta hai, par <code>OR 1=1</code> humesha **True** evaluate hoga.
+                        2. <code>--</code> ke aane se peeche ka logic <code>AND released = 1</code> completely comment out ho jayega.
+                        3. Is wajah se, database validation bypass karke, publicly unreleased products (released = 0) ko data stream panel me directly dump kar dega!
+                    </p>
+                </div>
+
+                <!-- Task 2 Questions -->
+                <div>
+                    <h3 class="questions-header">❓ Answer the questions below</h3>
+                    
+                    <div class="question-card" id="q-2-1">
+                        <span class="question-title">1. SQLite aur standard engines me queries bypass/truncate karne ke liye common database comment string kya hai?</span>
+                        <div class="question-input-row">
+                            <input type="text" class="question-input" placeholder="Type answer here..." id="input-2-1">
+                            <button class="btn-submit-answer" onclick="checkAnswer('2-1', '--')">Submit</button>
+                        </div>
+                    </div>
+
+                    <div class="question-card" id="q-2-2">
+                        <span class="question-title">2. Port 5001 par target machine open karein aur WHERE clause vulnerability bypass karein. Us "unreleased product" ka exact naam kya hai jismein "alien technology" stored hai?</span>
+                        <div class="question-input-row">
+                            <input type="text" class="question-input" placeholder="Type answer here..." id="input-2-2">
+                            <button class="btn-submit-answer" onclick="checkAnswer('2-2', 'Super Secret Mystery Box [UNRELEASED]')">Submit</button>
+                        </div>
+                        <details class="hint-details">
+                            <summary class="hint-summary">💡 Show Hint</summary>
+                            <p class="hint-text">Category filter option par single quote pass karke structure break karein: <code>Gifts' OR 1=1--</code></p>
+                        </details>
+                    </div>
+
+                    <div class="question-card" id="q-2-3">
+                        <span class="question-title">3. Unreleased inventory database panel me high-value float boots listed hain. What is the retail price of the "Anti-Gravity Floating Boots [UNRELEASED]"? (Include currency prefix, e.g. $X,XXX.XX)</span>
+                        <div class="question-input-row">
+                            <input type="text" class="question-input" placeholder="Type answer here..." id="input-2-3">
+                            <button class="btn-submit-answer" onclick="checkAnswer('2-3', '$4,999.00')">Submit</button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ================= TASK 3 ================= -->
+            <div class="task-panel-content" id="task-content-3">
+                
+                <div class="task-header-banner" style="border-left-color: var(--accent-orange);">
+                    <h2>Task 3: Authentication Bypass - SQL Injection Login Challenge (Lab 2)</h2>
+                    <span class="subtitle">Bypass enterprise identity checks and log in as Administrator on Port 5002.</span>
+                </div>
+
+                <!-- Launch Machine Box -->
+                <div class="vm-card" style="border-color: var(--accent-orange); box-shadow: 0 4px 15px rgba(255, 159, 67, 0.05);">
+                    <div class="vm-info">
+                        <div class="vm-pulse-indicator" style="background-color: var(--accent-orange); box-shadow: 0 0 10px var(--accent-orange); animation: none;"></div>
+                        <div>
+                            <div class="vm-label" style="color: var(--accent-orange);">Target Virtual Machine IP / Host</div>
+                            <div class="vm-url">http://192.168.0.184:5002</div>
+                        </div>
+                    </div>
+                    <a href="http://192.168.0.184:5002" target="_blank" class="btn-vm" style="background: var(--accent-orange); box-shadow: 0 4px 10px rgba(255, 159, 67, 0.25);">Access Target Machine 🚀</a>
+                </div>
+
+                <div class="content-card">
+                    <h3 class="content-card-title">📖 Login Bypass Fundamentals</h3>
+                    <p>
+                        Application backend systems jab username aur password inputs read karte hain, toh data authentication system is SQL framework par operate karta hai:
+                    </p>
+                    <pre>SELECT * FROM users WHERE username = '{username}' AND password = '{password}'</pre>
+                    <p>
+                        Yahan security model username aur password ke matching intersection check karta hai. Lekin, dynamic string parameter direct execution ke wajah se attacker SQL string logic bypass kar sakta hai.
+                    </p>
+                    
+                    <h3 class="content-card-title">💡 Exploit Execution</h3>
+                    <p>
+                        Attacker administrative access pane ke liye username field me type karta hai:
+                        <code>administrator'--</code>
+                    </p>
+                    <p>
+                        Database engine is query stream ko decode karega:
+                    </p>
+                    <pre>SELECT * FROM users WHERE username = 'administrator'--' AND password = ''</pre>
+                    <p>
+                        Dhyan dein, double dashes (<code>--</code>) dynamic parser stream ko prompt message signal de dete hain ki aage ki query checking bypass karni hai. Wajah: database <code>AND password = '{password}'</code> ko ignored comment samajhta hai aur application query status logic check karta hai:
+                        <code>SELECT * FROM users WHERE username = 'administrator'</code>
+                    </p>
+                    <p>
+                        Database successful record validation block run karega aur attacker login parameters pass karke administrator dashboard secure dashboard direct access kar jayega!
+                    </p>
+                </div>
+
+                <!-- Task 3 Questions -->
+                <div>
+                    <h3 class="questions-header">❓ Answer the questions below</h3>
+                    
+                    <div class="question-card" id="q-3-1">
+                        <span class="question-title">1. Administrator session security validation bypass karne ke liye, username parameters field me hum dynamic injection command kya pass karenge? (Enter the administrative username with SQL comment wrapper)</span>
+                        <div class="question-input-row">
+                            <input type="text" class="question-input" placeholder="Type answer here..." id="input-3-1">
+                            <button class="btn-submit-answer" onclick="checkAnswer('3-1', 'administrator\'--')">Submit</button>
+                        </div>
+                    </div>
+
+                    <div class="question-card" id="q-3-2">
+                        <span class="question-title">2. Port 5002 par administrative portal open karein. Administrator account bypass execute karne ke baad, green alert congratulations banner se original administrative flag extract karein.</span>
+                        <div class="question-input-row">
+                            <input type="text" class="question-input" placeholder="Type answer here..." id="input-3-2">
+                            <button class="btn-submit-answer" onclick="checkAnswer('3-2', 'THM{SQLI_ADMIN_BYPASS_SUCCESS_8819}')">Submit</button>
+                        </div>
+                        <details class="hint-details">
+                            <summary class="hint-summary">💡 Show Hint</summary>
+                            <p class="hint-text">Portal open karein, login user field me <code>administrator'--</code> type karein, aur password column blank/khali chhodkar submit karein!</p>
+                        </details>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ================= TASK 4 ================= -->
+            <div class="task-panel-content" id="task-content-4">
+                
+                <div class="task-header-banner" style="border-left-color: var(--accent-info);">
+                    <h2>Task 4: Advanced Oracle UNION SQL Injection - Version Extraction (Lab 3)</h2>
+                    <span class="subtitle">Mock Oracle limitations and execute a UNION injection query on Port 5003.</span>
+                </div>
+
+                <!-- Launch Machine Box -->
+                <div class="vm-card" style="border-color: var(--accent-info); box-shadow: 0 4px 15px rgba(84, 160, 255, 0.05);">
+                    <div class="vm-info">
+                        <div class="vm-pulse-indicator" style="background-color: var(--accent-info); box-shadow: 0 0 10px var(--accent-info); animation: none;"></div>
+                        <div>
+                            <div class="vm-label" style="color: var(--accent-info);">Target Virtual Machine IP / Host</div>
+                            <div class="vm-url">http://192.168.0.184:5003</div>
+                        </div>
+                    </div>
+                    <a href="http://192.168.0.184:5003" target="_blank" class="btn-vm" style="background: var(--accent-info); box-shadow: 0 4px 10px rgba(84, 160, 255, 0.25);">Access Target Machine 🚀</a>
+                </div>
+
+                <div class="content-card">
+                    <h3 class="content-card-title">📖 Advanced Oracle DB Constraints</h3>
+                    <p>
+                        Oracle database baaki relational DB engines (MySQL/SQLite) ke relative strict rules control structure perform karta hai.
+                    </p>
+                    <ul>
+                        <li><strong>Mandatory `FROM` structure:</strong> Oracle Database rules specify karte hain ki aap SELECT query bina <code>FROM</code> statement table specify kiye call nahi kar sakte. Standard evaluation operations ke liye special system helper table <strong>`DUAL`</strong> use kiya jata hai.</li>
+                        <li><strong>Column Type Compatibility:</strong> UNION parameters select query compile karne ke liye required data records and columns original columns stream numbers ke equivalent structure types map hone chahiye.</li>
+                    </ul>
+                    
+                    <h3 class="content-card-title">🔬 Oracle System Information Extraction</h3>
+                    <p>
+                        Oracle system view configuration settings, tables dynamic schema version strings control retrieve karne ke liye dynamic database system table <strong>`v$version`</strong> execute kiya jata hai. 
+                    </p>
+                    <p>
+                        Standard injection methodology blueprint steps:
+                    </p>
+                    <ol>
+                        <li>
+                            <strong>Columns numbers map structure trace:</strong><br>
+                            <code>' UNION SELECT NULL, NULL FROM dual--</code><br>
+                            *Error trace check control successfully bypass matrix updates exact columns range values.*
+                        </li>
+                        <li>
+                            <strong>Data Types trace check:</strong><br>
+                            <code>' UNION SELECT 'a', 'b' FROM dual--</code><br>
+                            *Confirm string variables mapped types.*
+                        </li>
+                        <li>
+                            <strong>Retrieve Oracle Version banner info:</strong><br>
+                            <code>' UNION SELECT banner, NULL FROM "v$version"--</code>
+                        </li>
+                    </ol>
+                </div>
+
+                <!-- Task 4 Questions -->
+                <div>
+                    <h3 class="questions-header">❓ Answer the questions below</h3>
+                    
+                    <div class="question-card" id="q-4-1">
+                        <span class="question-title">1. Oracle Database mein agar dynamic SELECT injection query bina 'FROM' segment ke run karein, toh database parser standard exception syntax block error kya throw karega?</span>
+                        <div class="question-input-row">
+                            <input type="text" class="question-input" placeholder="Type answer here..." id="input-4-1">
+                            <button class="btn-submit-answer" onclick="checkAnswer('4-1', 'ORA-00923')">Submit</button>
+                        </div>
+                    </div>
+
+                    <div class="question-card" id="q-4-2">
+                        <span class="question-title">2. Oracle mein single values testing mathematical operations bina dynamic custom databases check range ke chalane ke liye dynamic global static standard key table name kya hota hai?</span>
+                        <div class="question-input-row">
+                            <input type="text" class="question-input" placeholder="Type answer here..." id="input-4-2">
+                            <button class="btn-submit-answer" onclick="checkAnswer('4-2', 'DUAL')">Submit</button>
+                        </div>
+                    </div>
+
+                    <div class="question-card" id="q-4-3">
+                        <span class="question-title">3. Port 5003 par Oracle UNION lab check run execute karein. Oracle system table extract karne ke baad, dynamic golden congratulations banner se output room flag retrieve karein.</span>
+                        <div class="question-input-row">
+                            <input type="text" class="question-input" placeholder="Type answer here..." id="input-4-3">
+                            <button class="btn-submit-answer" onclick="checkAnswer('4-3', 'THM{ORACLE_UNION_VERSION_EXTRACTED_9934}')">Submit</button>
+                        </div>
+                        <details class="hint-details">
+                            <summary class="hint-summary">💡 Show Hint</summary>
+                            <p class="hint-text">Vulnerable product category field input mein payload type karein: <code>Gifts' UNION SELECT banner, NULL FROM "v$version"--</code> aur submit karein!</p>
+                        </details>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ================= TASK 5 ================= -->
+            <div class="task-panel-content" id="task-content-5">
+                
+                <div class="task-header-banner" style="border-left-color: var(--accent-thm);">
+                    <h2>Task 5: MySQL & MSSQL UNION SQL Injection - Version Extraction (Lab 4)</h2>
+                    <span class="subtitle">Bypass MySQL comment constraints and query system version variables on Port 5004.</span>
+                </div>
+
+                <!-- Launch Machine Box -->
+                <div class="vm-card" style="border-color: var(--accent-thm); box-shadow: 0 4px 15px rgba(156, 239, 0, 0.05);">
+                    <div class="vm-info">
+                        <div class="vm-pulse-indicator" style="background-color: var(--accent-thm); box-shadow: 0 0 10px var(--accent-thm); animation: none;"></div>
+                        <div>
+                            <div class="vm-label" style="color: var(--accent-thm);">Target Virtual Machine IP / Host</div>
+                            <div class="vm-url">http://192.168.0.184:5004</div>
+                        </div>
+                    </div>
+                    <a href="http://192.168.0.184:5004" target="_blank" class="btn-vm" style="background: var(--accent-thm); color: #000; box-shadow: 0 4px 10px rgba(156, 239, 0, 0.25);">Access Target Machine 🚀</a>
+                </div>
+
+                <div class="content-card">
+                    <h3 class="content-card-title">📖 MySQL & MSSQL Database Injection Peculiarities</h3>
+                    <p>
+                        Har database engine ka apna specific query parsing behavior hota hai. Jab aap MySQL ya Microsoft SQL Server target kar rahe hote hain, toh unke standard architectures aur extraction syntaxes Oracle se kaafi distinct hote hain:
+                    </p>
+                    <ul>
+                        <li><strong>No Mandatory FROM Clause:</strong> Oracle ke opposite, MySQL aur MS SQL Server dono mein dynamic UNION queries run karne ke liye <code>FROM</code> table segment require nahi hota. Aap sidhe constant values select kar sakte hain, jaise: <code>UNION SELECT 1, 2</code>.</li>
+                        <li><strong>System Version Variables:</strong> In dono databases mein current software version details ko retrieve karne ke liye standard global variable <strong><code>@@version</code></strong> use kiya jata hai. MySQL mein additional built-in function <strong><code>version()</code></strong> bhi perfectly support hota hai.</li>
+                        <li><strong>MySQL Strict Comment Rule (Double-Dashes):</strong> MySQL parser standard double dashes (<code>--</code>) ko tabhi comment treat karta hai jab unke *theek baad ek space ya control character* present ho. Agar aap space chorna bhul jate hain (jaise <code>--</code>), toh database use expression path parse karke syntax error throw karega! Alternatively, MySQL me <code>#</code> symbol use karke direct comment-out kiya ja sakta hai bina space error issue ke.</li>
+                    </ul>
+                    
+                    <h3 class="content-card-title">🔬 Version Extraction Exploitation Workflow</h3>
+                    <p>
+                        Standard target exploitation blueprint steps:
+                    </p>
+                    <ol>
+                        <li>
+                            <strong>Columns Count determination:</strong><br>
+                            <code>' UNION SELECT NULL, NULL#</code><br>
+                            *Yahan check control query execute karega dynamic table column width track karne ke liye.*
+                        </li>
+                        <li>
+                            <strong>Database Version Extraction:</strong><br>
+                            *MySQL/MSSQL global version variables query karne ke liye:*<br>
+                            <code>' UNION SELECT @@version, NULL#</code> or <code>' UNION SELECT version(), NULL-- </code> (notice the space after dashes!)
+                        </li>
+                        <li>
+                            <strong>Troubleshooting Omitted Spaces:</strong><br>
+                            *Agar user payload execute karega:* <code>' UNION SELECT NULL, NULL--</code>, *toh MySQL console check standard error output show karega pointing to syntax rules requirement.*
+                        </li>
+                    </ol>
+                </div>
+
+                <!-- Task 5 Questions -->
+                <div>
+                    <h3 class="questions-header">❓ Answer the questions below</h3>
+                    
+                    <div class="question-card" id="q-5-1">
+                        <span class="question-title">1. MySQL aur Microsoft SQL Server dono me active database software version string fetch karne ke liye kaun sa standard global variable name execute kiya jata hai?</span>
+                        <div class="question-input-row">
+                            <input type="text" class="question-input" placeholder="Type answer here..." id="input-5-1">
+                            <button class="btn-submit-answer" onclick="checkAnswer('5-1', '@@version')">Submit</button>
+                        </div>
+                    </div>
+
+                    <div class="question-card" id="q-5-2">
+                        <span class="question-title">2. MySQL me double-dash comments (<code>--</code>) ke runtime syntax evaluation error ko prevent karne ke liye dashes ke immediately baad kaun sa character aana zaroori hai? (Word form me likhein: e.g. space)</span>
+                        <div class="question-input-row">
+                            <input type="text" class="question-input" placeholder="Type answer here..." id="input-5-2">
+                            <button class="btn-submit-answer" onclick="checkAnswer('5-2', 'space')">Submit</button>
+                        </div>
+                    </div>
+
+                    <div class="question-card" id="q-5-3">
+                        <span class="question-title">3. Port 5004 par MySQL/MSSQL lab check run execute karein. Query bypass perform karne ke baad screen flag retrieve karke answer submit karein.</span>
+                        <div class="question-input-row">
+                            <input type="text" class="question-input" placeholder="Type answer here..." id="input-5-3">
+                            <button class="btn-submit-answer" onclick="checkAnswer('5-3', 'THM{MYSQL_MSSQL_VERSION_EXTRACTED_3391}')">Submit</button>
+                        </div>
+                        <details class="hint-details">
+                            <summary class="hint-summary">💡 Show Hint</summary>
+                            <p class="hint-text">Vulnerable product category field input mein payload type karein: <code>Gifts' UNION SELECT @@version, NULL#</code> aur submit karein! MySQL specific double dash rule test karne ke liye aap <code>Gifts' UNION SELECT @@version, NULL-- </code> (dashes ke baad ek trailing space dekar) bhi run kar sakte hain!</p>
+                        </details>
+                    </div>
+                </div>
+
+            </div>
+
+        </main>
+
+    </div>
+
+    <!-- Celebration Modal overlay -->
+    <div class="celebrate-modal" id="celebrate-modal">
+        <div class="celebrate-card">
+            <div style="font-size: 3.5rem; margin-bottom: 0.8rem;">🎓</div>
+            <h2 class="celebrate-title">Room Completed successfully!</h2>
+            <p class="celebrate-desc">Congratulations student! Aapne dynamic TryHackMe SQL Injection Room ko completely secure, bypass, aur exploit commands seekhkar solve kar liya hai! Aapki credential certificate generated hai.</p>
+            
+            <div class="certificate-wrapper">
+                <span class="cert-header">TryHackMe Room Completion Certificate</span>
+                <h3 class="cert-name">@security_student</h3>
+                <p class="cert-body">Is verified security credentials certified to have mastered injection vulnerabilities including WHERE bypass, Login Authorization evasion, Advanced Oracle system view UNION extraction, and MySQL/MSSQL trailing-space comment bypasses.</p>
+            </div>
+
+            <button class="btn-modal-close" onclick="closeModal()">Complete Room & Exit</button>
+        </div>
+    </div>
+
+    <!-- Background dynamic Javascript interactions -->
+    <script>
+        // Track answered questions status keys
+        let answeredQuestions = {
+            '1-1': false,
+            '1-2': false,
+            '2-1': false,
+            '2-2': false,
+            '2-3': false,
+            '3-1': false,
+            '3-2': false,
+            '4-1': false,
+            '4-2': false,
+            '4-3': false,
+            '5-1': false,
+            '5-2': false,
+            '5-3': false
+        };
+
+        const totalQuestions = Object.keys(answeredQuestions).length;
+
+        // Switch active task panels
+        function switchTask(taskId) {
+            // Remove active style from menu buttons
+            document.querySelectorAll('.task-menu-item').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Hide all task panel contents
+            document.querySelectorAll('.task-panel-content').forEach(pnl => {
+                pnl.classList.remove('active');
+            });
+
+            // Set active
+            document.getElementById(`menu-task-${taskId}`).classList.add('active');
+            document.getElementById(`task-content-${taskId}`).classList.add('active');
+        }
+
+        // Validate Answer inputs
+        function checkAnswer(qKey, expectedAnswer) {
+            const inputField = document.getElementById(`input-${qKey}`);
+            const questionCard = document.getElementById(`q-${qKey}`);
+            const userAnswer = inputField.value.trim();
+
+            // Simple standard sanitization match: case-insensitive
+            const isCorrect = (userAnswer.toLowerCase() === expectedAnswer.toLowerCase().replace(/\\/g, ''));
+
+            if (isCorrect) {
+                // Correct path
+                answeredQuestions[qKey] = true;
+                questionCard.classList.remove('shake');
+                questionCard.classList.add('correct');
+                inputField.setAttribute('readonly', 'true');
+                
+                // Switch submit button state
+                const submitBtn = questionCard.querySelector('.btn-submit-answer');
+                submitBtn.innerText = 'Correct';
+                submitBtn.style.background = 'rgba(156,239,0,0.15)';
+                submitBtn.style.color = '#9cef00';
+                
+                // Recalculate progress bars
+                updateRoomProgress();
+
+                // Check task completion for sidebar dots
+                checkTaskStatus(qKey.split('-')[0]);
+
+                // Play virtual retro check beep sound
+                playSolveBeep();
+            } else {
+                // Incorrect path
+                questionCard.classList.remove('shake');
+                void questionCard.offsetWidth; // Trigger reflow for reset animations
+                questionCard.classList.add('shake');
+                inputField.style.borderColor = 'var(--accent-danger)';
+                setTimeout(() => {
+                    inputField.style.borderColor = 'var(--card-border)';
+                }, 1000);
+            }
+        }
+
+        // Check if all questions in a specific task are completed
+        function checkTaskStatus(taskNum) {
+            let taskKeys = Object.keys(answeredQuestions).filter(k => k.startsWith(taskNum));
+            let allSolved = taskKeys.every(k => answeredQuestions[k] === true);
+            
+            const taskMenuItem = document.getElementById(`menu-task-${taskNum}`);
+            if (allSolved) {
+                taskMenuItem.classList.add('completed');
+            } else {
+                taskMenuItem.classList.remove('completed');
+            }
+        }
+
+        // Recalculate global progresses
+        function updateRoomProgress() {
+            let solvedCount = Object.values(answeredQuestions).filter(Boolean).length;
+            let percent = Math.round((solvedCount / totalQuestions) * 100);
+
+            // Update DOM progress values
+            document.getElementById('room-progress-fill').style.width = percent + '%';
+            document.getElementById('room-progress-percent').innerText = percent + '%';
+
+            // XP calculations
+            let xp = 100 + (solvedCount * 90);
+            document.getElementById('user-xp').innerText = xp + ' XP';
+
+            // Completion check trigger celebrate popup modal
+            if (percent === 100) {
+                setTimeout(() => {
+                    document.getElementById('celebrate-modal').style.display = 'flex';
+                }, 1000);
+            }
+        }
+
+        // Close Complete celebration Modal
+        function closeModal() {
+            document.getElementById('celebrate-modal').style.display = 'none';
+        }
+
+        // Play subtle custom frequency beep sound
+        let audioCtx = null;
+        function playSolveBeep() {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                let osc = audioCtx.createOscillator();
+                let gain = audioCtx.createGain();
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, audioCtx.currentTime); // High frequency check tone
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                
+                osc.start();
+                gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.35);
+                osc.stop(audioCtx.currentTime + 0.35);
+            } catch (e) {
+                // Audio context block safely caught
+            }
+        }
+    </script>
+</body>
+</html>
